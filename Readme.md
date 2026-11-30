@@ -442,6 +442,10 @@ This project welcomes your contributions! Feel free to open issues for bug repor
 
 The Swift OBD package is distributed under the MIT license. See the [LICENSE](https://github.com/kkonteh97/SwiftOBD2/blob/main/LICENSE) file for more details.
 
+## Fork and Attribution
+
+This repository is a fork of [kkonteh97/SwiftOBD2](https://github.com/kkonteh97/SwiftOBD2) (MIT). It is based on upstream `main` at `fe6def4`, with the changes from upstream [PR #45](https://github.com/kkonteh97/SwiftOBD2/pull/45) by [@chalios](https://github.com/chalios), carried on branch `pr45-base`. Upstream has had no merges since October 2025, so this fork is maintained separately. The original copyright notice and the MIT license are retained in [LICENSE](LICENSE).
+
 ---
 
 ## 💖 Support the Project
