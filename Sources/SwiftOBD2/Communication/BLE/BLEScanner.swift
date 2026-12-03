@@ -24,6 +24,7 @@ class BLEPeripheralScanner: ObservableObject {
         CBUUID(string: "FFE0"),
         CBUUID(string: "FFF0"),
         CBUUID(string: "18F0"), // e.g. VGate iCar Pro
+        NordicUART.serviceUUID, // e.g. OpenDIAG (Nordic UART)
     ]
 
     func addDiscoveredPeripheral(_ peripheral: CBPeripheral, advertisementData _: [String: Any], rssi: NSNumber) {
