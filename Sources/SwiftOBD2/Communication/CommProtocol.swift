@@ -17,6 +17,10 @@ import Foundation
 /// job of ``ELM327``.
 protocol CommProtocol: AnyObject {
     var connectionStatePublisher: Published<ConnectionState>.Publisher { get }
+    /// BLE adapter in use after a successful connect; `nil` for Wi-Fi / mock.
+    var connectedPeripheral: CBPeripheral? { get }
+    /// Peripherals accepted by the latest BLE scan; empty for Wi-Fi / mock.
+    var foundPeripherals: [CBPeripheral] { get }
 
     func connectAsync(timeout: TimeInterval, peripheral: CBPeripheral?) async throws
     /// Sends `command` (without the trailing carriage return) and waits for the adapter prompt.
