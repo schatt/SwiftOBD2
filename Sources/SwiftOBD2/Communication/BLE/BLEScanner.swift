@@ -27,9 +27,46 @@ class BLEPeripheralScanner: ObservableObject {
         NordicUART.serviceUUID, // e.g. OpenDIAG (Nordic UART)
     ]
 
-    func addDiscoveredPeripheral(_ peripheral: CBPeripheral, advertisementData _: [String: Any], rssi: NSNumber) {
+    /// Name tokens that identify OBD adapters when the serial service UUID is not in the ADV packet.
+    /// OpenDIAG often omits NUS from advertising; a service-filtered scan then never sees it (#1435).
+    static let knownAdapterNameTokens = [
+        "opendiag",
+        "icar",
+        "vgate",
+        "vlinker",
+        "obd",
+        "elm",
+        "obdlink",
+    ]
+
+    /// Whether a discovery looks like an ELM327-class adapter worth connecting to.
+    static func isLikelyOBDAdapter(name: String?, advertisedServiceUUIDs: [CBUUID]) -> Bool {
+        let supported = Set(supportedServices)
+        if advertisedServiceUUIDs.contains(where: { supported.contains($0) }) {
+            return true
+        }
+        let normalized = name?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+        guard !normalized.isEmpty else { return false }
+        return knownAdapterNameTokens.contains { normalized.contains($0) }
+    }
+
+    func reset() {
+        lock.sync {
+            peripherals.removeAll()
+            foundPeripheralCompletion = nil
+        }
+    }
+
+    func addDiscoveredPeripheral(_ peripheral: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
         // Filter out peripherals with invalid RSSI
         guard rssi.intValue < 0 else { return }
+
+        let primary = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        let overflow = advertisementData[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? []
+        let localName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name
+        guard Self.isLikelyOBDAdapter(name: localName, advertisedServiceUUIDs: primary + overflow) else {
+            return
+        }
 
         let (isNew, completion): (Bool, ((Result<CBPeripheral, Error>) -> Void)?) = lock.sync {
             let isNew: Bool
