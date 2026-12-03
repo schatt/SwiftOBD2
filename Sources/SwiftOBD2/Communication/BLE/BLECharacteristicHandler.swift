@@ -30,21 +30,30 @@ class BLECharacteristicHandler {
 
             lock.sync {
                 // Assign characteristics based on UUID and properties
-                switch characteristic.uuid.uuidString.uppercased() {
-                case "FFE1": // for service FFE0 (read and write)
-                    if canWrite { ecuWriteCharacteristic = characteristic }
+                let uuid = characteristic.uuid
+                if uuid == NordicUART.txCharacteristicUUID {
+                    // NUS TX: peripheral → central (notify)
                     if canNotify { ecuReadCharacteristic = characteristic }
-
-                case "FFF1", "2AF0": // for services FFF0 and 18F0 (read)
-                    if canNotify { ecuReadCharacteristic = characteristic }
-
-                case "FFF2", "2AF1": // for services FFF0 and 18F0 (write)
+                } else if uuid == NordicUART.rxCharacteristicUUID {
+                    // NUS RX: central → peripheral (write)
                     if canWrite { ecuWriteCharacteristic = characteristic }
+                } else {
+                    switch uuid.uuidString.uppercased() {
+                    case "FFE1": // for service FFE0 (read and write)
+                        if canWrite { ecuWriteCharacteristic = characteristic }
+                        if canNotify { ecuReadCharacteristic = characteristic }
 
-                default:
-                    // Unknown adapter: use the first characteristics that can play each role.
-                    if ecuReadCharacteristic == nil, canNotify { ecuReadCharacteristic = characteristic }
-                    if ecuWriteCharacteristic == nil, canWrite { ecuWriteCharacteristic = characteristic }
+                    case "FFF1", "2AF0": // for services FFF0 and 18F0 (read)
+                        if canNotify { ecuReadCharacteristic = characteristic }
+
+                    case "FFF2", "2AF1": // for services FFF0 and 18F0 (write)
+                        if canWrite { ecuWriteCharacteristic = characteristic }
+
+                    default:
+                        // Unknown adapter: use the first characteristics that can play each role.
+                        if ecuReadCharacteristic == nil, canNotify { ecuReadCharacteristic = characteristic }
+                        if ecuWriteCharacteristic == nil, canWrite { ecuWriteCharacteristic = characteristic }
+                    }
                 }
             }
         }
@@ -60,6 +69,11 @@ class BLECharacteristicHandler {
             peripheral.discoverCharacteristics([CBUUID(string: "FFF1"), CBUUID(string: "FFF2")], for: service)
         case CBUUID(string: "18F0"):
             peripheral.discoverCharacteristics([CBUUID(string: "2AF0"), CBUUID(string: "2AF1")], for: service)
+        case NordicUART.serviceUUID:
+            peripheral.discoverCharacteristics(
+                [NordicUART.rxCharacteristicUUID, NordicUART.txCharacteristicUUID],
+                for: service
+            )
         default:
             peripheral.discoverCharacteristics(nil, for: service)
         }
