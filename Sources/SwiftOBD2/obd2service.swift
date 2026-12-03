@@ -202,6 +202,9 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
     /// Terminates the connection with the OBD2 adapter.
     public func stopConnection() {
         elm327.stopConnection()
+        DispatchQueue.main.async {
+            self.connectedPeripheral = nil
+        }
     }
 
     /// Switches the active connection type (between Bluetooth and Wi-Fi).
