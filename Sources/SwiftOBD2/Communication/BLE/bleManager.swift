@@ -177,7 +177,7 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
 
     func centralManagerDidPowerOn() {
         guard let device = peripheralManager.connectedPeripheral else {
-            startScanning(BLEPeripheralScanner.supportedServices)
+            startScanning(nil)
             return
         }
         connect(to: device)
