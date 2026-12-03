@@ -15,6 +15,8 @@ import Foundation
 class MOCKComm: CommProtocol {
     @Published var connectionState: ConnectionState = .disconnected
     var connectionStatePublisher: Published<ConnectionState>.Publisher { $connectionState }
+    var connectedPeripheral: CBPeripheral? { nil }
+    var foundPeripherals: [CBPeripheral] { [] }
 
     // MARK: Vehicle configuration
 

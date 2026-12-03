@@ -232,6 +232,9 @@ class ELM327 {
         try await comm.connectAsync(timeout: timeout, peripheral: peripheral)
     }
 
+    var connectedPeripheral: CBPeripheral? { comm.connectedPeripheral }
+    var foundPeripherals: [CBPeripheral] { comm.foundPeripherals }
+
     /// Resets the adapter and configures the way it formats its answers.
     func adapterInitialization() async throws {
         obdInfo("Initializing ELM327 adapter...", category: .connection)

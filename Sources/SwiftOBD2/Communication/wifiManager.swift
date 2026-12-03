@@ -19,6 +19,8 @@ class WifiManager: CommProtocol {
     @Published private(set) var connectionState: ConnectionState = .disconnected
 
     var connectionStatePublisher: Published<ConnectionState>.Publisher { $connectionState }
+    var connectedPeripheral: CBPeripheral? { nil }
+    var foundPeripherals: [CBPeripheral] { [] }
 
     let host: String
     let port: UInt16

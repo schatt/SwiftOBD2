@@ -13,6 +13,8 @@ import XCTest
 final class ScriptedComm: CommProtocol {
     @Published var connectionState: ConnectionState = .connectedToAdapter
     var connectionStatePublisher: Published<ConnectionState>.Publisher { $connectionState }
+    var connectedPeripheral: CBPeripheral? { nil }
+    var foundPeripherals: [CBPeripheral] { [] }
 
     private let lock = NSLock()
     private var commands: [String] = []
