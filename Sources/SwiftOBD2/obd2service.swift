@@ -49,6 +49,8 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
     @Published public private(set) var isScanning: Bool = false
     /// The Bluetooth adapter in use, if any.
     @Published public private(set) var connectedPeripheral: CBPeripheral?
+    /// BLE peripherals accepted by the latest ``scanForPeripherals()`` (empty for Wi-Fi / demo).
+    @Published public private(set) var foundPeripherals: [CBPeripheral] = []
     /// The transport used to reach the adapter. Changing it closes the current connection.
     @Published public var connectionType: ConnectionType {
         didSet {
@@ -132,7 +134,20 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
             let oldState = self.connectionState
             guard oldState != state else { return }
             self.connectionState = state
+            self.connectedPeripheral = self.elm327.connectedPeripheral
+            if state == .disconnected {
+                self.connectedPeripheral = nil
+            }
             OBDLogger.shared.logConnectionChange(from: oldState, to: state)
+        }
+    }
+
+    private func syncPeripheralsFromTransport() async {
+        let connected = elm327.connectedPeripheral
+        let found = elm327.foundPeripherals
+        await MainActor.run {
+            self.connectedPeripheral = connected
+            self.foundPeripherals = found
         }
     }
 
@@ -151,6 +166,7 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
         do {
             obdDebug("Connecting to adapter...", category: .connection)
             try await elm327.connectToAdapter(timeout: timeout)
+            await syncPeripheralsFromTransport()
 
             obdDebug("Initializing adapter...", category: .connection)
             try await elm327.adapterInitialization()
@@ -205,6 +221,7 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
     public func connectToPeripheral(peripheral: CBPeripheral) async throws {
         do {
             try await elm327.connectToAdapter(timeout: 5, peripheral: peripheral)
+            await syncPeripheralsFromTransport()
         } catch {
             throw OBDServiceError.adapterConnectionFailed(underlyingError: error)
         }
@@ -214,6 +231,7 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
         await MainActor.run { self.isScanning = true }
         do {
             try await elm327.scanForPeripherals()
+            await syncPeripheralsFromTransport()
             await MainActor.run { self.isScanning = false }
         } catch {
             await MainActor.run { self.isScanning = false }
