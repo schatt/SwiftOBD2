@@ -114,11 +114,23 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
 
     // MARK: - Central Manager Control Methods
 
+    /// Peripherals accepted by the OBD filter during the current scan.
+    var foundPeripherals: [CBPeripheral] {
+        peripheralScanner.foundPeripherals
+    }
+
+    /// The peripheral currently owned by the peripheral manager, if any.
+    var connectedPeripheral: CBPeripheral? {
+        peripheralManager.connectedPeripheral
+    }
+
     func startScanning(_ serviceUUIDs: [CBUUID]?) {
         guard centralManager.state == .poweredOn else { 
             obdWarning("Cannot start scanning - Bluetooth not powered on", category: .bluetooth)
             return 
         }
+
+        peripheralScanner.reset()
         
         obdDebug("Starting BLE scan for services: \(serviceUUIDs?.map { $0.uuidString } ?? ["All"])", category: .bluetooth)
         
@@ -244,7 +256,9 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
         if let peripheral = peripheral {
             targetPeripheral = peripheral
         } else {
-            startScanning(BLEPeripheralScanner.supportedServices)
+            // Unfiltered scan + OBD name/service filter: OpenDIAG often omits NUS from the ADV
+            // packet, so scanForPeripherals(withServices: [NUS]) never sees it (#1435).
+            startScanning(nil)
             targetPeripheral = try await peripheralScanner.waitForFirstPeripheral(timeout: timeout)
         }
 
