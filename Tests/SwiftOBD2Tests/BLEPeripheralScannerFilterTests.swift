@@ -38,7 +38,7 @@ struct BLEPeripheralScannerFilterTests {
 
     @Test("Accepts common ELM/iCar names without a service UUID in the advertisement")
     func acceptsKnownAdapterNames() {
-        for name in ["Vgate iCar Pro", "OBDII", "ELM327", "vLinker FS"] {
+        for name in ["Vgate iCar Pro", "OBDII", "ELM327", "vLinker FS", "IOS-Vlink"] {
             #expect(
                 BLEPeripheralScanner.isLikelyOBDAdapter(name: name, advertisedServiceUUIDs: []),
                 "expected \(name) to look like an OBD adapter"
