@@ -114,9 +114,13 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
 
     // MARK: - Central Manager Control Methods
 
-    /// Peripherals accepted by the OBD filter during the current scan.
+    /// Peripherals accepted during the current scan.
     var foundPeripherals: [CBPeripheral] {
         peripheralScanner.foundPeripherals
+    }
+
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] {
+        peripheralScanner.discoveryDetails
     }
 
     /// The peripheral currently owned by the peripheral manager, if any.
@@ -337,7 +341,9 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
         }
     }
 
-    func scanForPeripherals() async throws {
+    func scanForPeripherals(includeAll: Bool) async throws {
+        peripheralScanner.acceptAllDiscoveries = includeAll
+        defer { peripheralScanner.acceptAllDiscoveries = false }
         startScanning(nil)
         try await Task.sleep(nanoseconds: UInt64(BLEConstants.scanDuration * 1_000_000_000))
         stopScan()

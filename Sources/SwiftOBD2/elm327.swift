@@ -234,6 +234,11 @@ class ELM327 {
 
     var connectedPeripheral: CBPeripheral? { comm.connectedPeripheral }
     var foundPeripherals: [CBPeripheral] { comm.foundPeripherals }
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] { comm.discoveryDetails }
+
+    func scanForPeripherals(includeAll: Bool = false) async throws {
+        try await comm.scanForPeripherals(includeAll: includeAll)
+    }
 
     /// Resets the adapter and configures the way it formats its answers.
     func adapterInitialization() async throws {
@@ -306,10 +311,6 @@ class ELM327 {
     func stopConnection() {
         comm.disconnectPeripheral()
         connectionState = .disconnected
-    }
-
-    func scanForPeripherals() async throws {
-        try await comm.scanForPeripherals()
     }
 
     private func resetSession() {

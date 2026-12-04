@@ -15,6 +15,7 @@ final class ScriptedComm: CommProtocol {
     var connectionStatePublisher: Published<ConnectionState>.Publisher { $connectionState }
     var connectedPeripheral: CBPeripheral? { nil }
     var foundPeripherals: [CBPeripheral] { [] }
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] { [:] }
 
     private let lock = NSLock()
     private var commands: [String] = []
@@ -44,7 +45,7 @@ final class ScriptedComm: CommProtocol {
         connectionState = .disconnected
     }
 
-    func scanForPeripherals() async throws {}
+    func scanForPeripherals(includeAll _: Bool) async throws {}
 
     /// The answers of a well behaved adapter to the usual AT commands.
     static func adapterAnswer(_ command: String, protocolNumber: String) -> [String]? {

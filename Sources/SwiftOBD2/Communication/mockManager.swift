@@ -17,6 +17,7 @@ class MOCKComm: CommProtocol {
     var connectionStatePublisher: Published<ConnectionState>.Publisher { $connectionState }
     var connectedPeripheral: CBPeripheral? { nil }
     var foundPeripherals: [CBPeripheral] { [] }
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] { [:] }
 
     // MARK: Vehicle configuration
 
@@ -67,7 +68,7 @@ class MOCKComm: CommProtocol {
         }
     }
 
-    func scanForPeripherals() async throws {}
+    func scanForPeripherals(includeAll _: Bool) async throws {}
 
     func sendCommand(_ command: String, timeout _: TimeInterval = 5) async throws -> [String] {
         guard connectionState != .disconnected else {

@@ -21,12 +21,15 @@ protocol CommProtocol: AnyObject {
     var connectedPeripheral: CBPeripheral? { get }
     /// Peripherals accepted by the latest BLE scan; empty for Wi-Fi / mock.
     var foundPeripherals: [CBPeripheral] { get }
+    /// Advertisement snapshots from the latest BLE scan; empty for Wi-Fi / mock.
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] { get }
 
     func connectAsync(timeout: TimeInterval, peripheral: CBPeripheral?) async throws
     /// Sends `command` (without the trailing carriage return) and waits for the adapter prompt.
     func sendCommand(_ command: String, timeout: TimeInterval) async throws -> [String]
     func disconnectPeripheral()
-    func scanForPeripherals() async throws
+    /// - Parameter includeAll: when true, keep every advertising peripheral (probe listing); when false, OBD filter.
+    func scanForPeripherals(includeAll: Bool) async throws
 }
 
 /// Errors raised by the transport layer, whatever the medium.

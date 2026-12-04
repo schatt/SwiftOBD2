@@ -21,6 +21,7 @@ class WifiManager: CommProtocol {
     var connectionStatePublisher: Published<ConnectionState>.Publisher { $connectionState }
     var connectedPeripheral: CBPeripheral? { nil }
     var foundPeripherals: [CBPeripheral] { [] }
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] { [:] }
 
     let host: String
     let port: UInt16
@@ -185,7 +186,7 @@ class WifiManager: CommProtocol {
         }
     }
 
-    func scanForPeripherals() async throws {}
+    func scanForPeripherals(includeAll _: Bool) async throws {}
 }
 
 extension NSLock {

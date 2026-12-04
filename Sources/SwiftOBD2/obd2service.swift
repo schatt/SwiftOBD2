@@ -49,8 +49,10 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
     @Published public private(set) var isScanning: Bool = false
     /// The Bluetooth adapter in use, if any.
     @Published public private(set) var connectedPeripheral: CBPeripheral?
-    /// BLE peripherals accepted by the latest ``scanForPeripherals()`` (empty for Wi-Fi / demo).
+    /// BLE peripherals accepted by the latest ``scanForPeripherals(includeAll:)`` (empty for Wi-Fi / demo).
     @Published public private(set) var foundPeripherals: [CBPeripheral] = []
+    /// Advertisement snapshots from the latest scan (name / RSSI / service UUIDs).
+    @Published public private(set) var discoveryDetails: [UUID: BLEDiscoveryDetail] = [:]
     /// The transport used to reach the adapter. Changing it closes the current connection.
     @Published public var connectionType: ConnectionType {
         didSet {
@@ -145,9 +147,11 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
     private func syncPeripheralsFromTransport() async {
         let connected = elm327.connectedPeripheral
         let found = elm327.foundPeripherals
+        let details = elm327.discoveryDetails
         await MainActor.run {
             self.connectedPeripheral = connected
             self.foundPeripherals = found
+            self.discoveryDetails = details
         }
     }
 
@@ -230,10 +234,12 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
         }
     }
 
-    public func scanForPeripherals() async throws {
+    /// Scans for BLE adapters.
+    /// - Parameter includeAll: when true (probe), list every advertising peripheral; when false, OBD filter only.
+    public func scanForPeripherals(includeAll: Bool = false) async throws {
         await MainActor.run { self.isScanning = true }
         do {
-            try await elm327.scanForPeripherals()
+            try await elm327.scanForPeripherals(includeAll: includeAll)
             await syncPeripheralsFromTransport()
             await MainActor.run { self.isScanning = false }
         } catch {
