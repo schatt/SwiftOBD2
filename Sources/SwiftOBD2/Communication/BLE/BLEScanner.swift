@@ -34,10 +34,14 @@ class BLEPeripheralScanner: ObservableObject {
         "icar",
         "vgate",
         "vlinker",
+        "vlink", // e.g. IOS-Vlink (#1435)
         "obd",
         "elm",
         "obdlink",
     ]
+
+    /// When true, every advertising peripheral is kept (probe “list all”); when false, OBD filter applies.
+    var acceptAllDiscoveries = false
 
     /// Whether a discovery looks like an ELM327-class adapter worth connecting to.
     static func isLikelyOBDAdapter(name: String?, advertisedServiceUUIDs: [CBUUID]) -> Bool {
@@ -50,9 +54,13 @@ class BLEPeripheralScanner: ObservableObject {
         return knownAdapterNameTokens.contains { normalized.contains($0) }
     }
 
+    /// Snapshot of the latest advertisement fields for each found peripheral (probe logging).
+    private(set) var discoveryDetails: [UUID: BLEDiscoveryDetail] = [:]
+
     func reset() {
         lock.sync {
             peripherals.removeAll()
+            discoveryDetails.removeAll()
             foundPeripheralCompletion = nil
         }
     }
@@ -63,12 +71,21 @@ class BLEPeripheralScanner: ObservableObject {
 
         let primary = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
         let overflow = advertisementData[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? []
+        let advertised = primary + overflow
         let localName = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? peripheral.name
-        guard Self.isLikelyOBDAdapter(name: localName, advertisedServiceUUIDs: primary + overflow) else {
+        let acceptAll = lock.sync { acceptAllDiscoveries }
+        guard acceptAll || Self.isLikelyOBDAdapter(name: localName, advertisedServiceUUIDs: advertised) else {
             return
         }
 
+        let detail = BLEDiscoveryDetail(
+            name: localName,
+            rssi: rssi.intValue,
+            advertisedServiceUUIDs: advertised
+        )
+
         let (isNew, completion): (Bool, ((Result<CBPeripheral, Error>) -> Void)?) = lock.sync {
+            discoveryDetails[peripheral.identifier] = detail
             let isNew: Bool
             if let index = peripherals.firstIndex(where: { $0.identifier == peripheral.identifier }) {
                 peripherals[index] = peripheral
@@ -83,7 +100,7 @@ class BLEPeripheralScanner: ObservableObject {
 
         if isNew {
             peripheralSubject.send(peripheral)
-            obdInfo("Found new peripheral: \(peripheral.name ?? "Unnamed") - RSSI: \(rssi)", category: .bluetooth)
+            obdInfo("Found new peripheral: \(localName ?? "Unnamed") - RSSI: \(rssi)", category: .bluetooth)
         }
 
         // Complete waiting continuation if exists
