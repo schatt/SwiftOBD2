@@ -55,12 +55,16 @@ class BLEPeripheralScanner: ObservableObject {
     }
 
     /// Snapshot of the latest advertisement fields for each found peripheral (probe logging).
-    private(set) var discoveryDetails: [UUID: BLEDiscoveryDetail] = [:]
+    private var storedDiscoveryDetails: [UUID: BLEDiscoveryDetail] = [:]
+
+    var discoveryDetails: [UUID: BLEDiscoveryDetail] {
+        lock.sync { storedDiscoveryDetails }
+    }
 
     func reset() {
         lock.sync {
             peripherals.removeAll()
-            discoveryDetails.removeAll()
+            storedDiscoveryDetails.removeAll()
             foundPeripheralCompletion = nil
         }
     }
@@ -85,7 +89,7 @@ class BLEPeripheralScanner: ObservableObject {
         )
 
         let (isNew, completion): (Bool, ((Result<CBPeripheral, Error>) -> Void)?) = lock.sync {
-            discoveryDetails[peripheral.identifier] = detail
+            storedDiscoveryDetails[peripheral.identifier] = detail
             let isNew: Bool
             if let index = peripherals.firstIndex(where: { $0.identifier == peripheral.identifier }) {
                 peripherals[index] = peripheral
