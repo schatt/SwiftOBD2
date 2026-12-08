@@ -58,6 +58,8 @@ enum BLEConstants {
     static let defaultTimeout: TimeInterval = 3.0
     static let scanDuration: TimeInterval = 10.0
     static let connectionTimeout: TimeInterval = 10.0
+    /// Connect to an already-scanned peripheral. OpenDIAG encrypts NUS and may show an iOS pair sheet on first bond (#1435).
+    static let knownPeripheralConnectionTimeout: TimeInterval = 30.0
     static let retryDelay: TimeInterval = 0.5
     static let maxBufferSize = 1024
     static let bluetoothPowerOnTimeout: TimeInterval = 30.0
