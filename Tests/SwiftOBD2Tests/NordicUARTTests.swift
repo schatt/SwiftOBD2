@@ -15,4 +15,11 @@ struct NordicUARTTests {
     func supportedServicesIncludesNordicUART() {
         #expect(BLEPeripheralScanner.supportedServices.contains(NordicUART.serviceUUID))
     }
+
+    @Test("Known-peripheral connect budget covers OpenDIAG first-bond pairing")
+    func knownPeripheralConnectTimeoutCoversOpenDIAGBond() {
+        // OpenDIAG requires Just Works bonding (encrypted NUS) and may show an iOS pair sheet.
+        // connectToPeripheral used a 5s budget and timed out after discovery (#1435).
+        #expect(BLEConstants.knownPeripheralConnectionTimeout >= 30)
+    }
 }
