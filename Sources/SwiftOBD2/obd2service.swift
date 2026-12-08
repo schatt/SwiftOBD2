@@ -227,7 +227,11 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
 
     public func connectToPeripheral(peripheral: CBPeripheral) async throws {
         do {
-            try await elm327.connectToAdapter(timeout: 5, peripheral: peripheral)
+            // OpenDIAG first bond: encrypted NUS + optional iOS pair sheet needs more than 5s (#1435).
+            try await elm327.connectToAdapter(
+                timeout: BLEConstants.knownPeripheralConnectionTimeout,
+                peripheral: peripheral
+            )
             await syncPeripheralsFromTransport()
         } catch {
             throw OBDServiceError.adapterConnectionFailed(underlyingError: error)
