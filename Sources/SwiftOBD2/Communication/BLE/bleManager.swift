@@ -53,6 +53,14 @@ public enum ConnectionState: Sendable {
     }
 }
 
+/// Whether an already-open BLE link can satisfy this connect (#1495).
+enum BLEConnectionReuse {
+    /// Stub: every open link is kept, including a request for a different adapter.
+    static func keepsOpenLink(connectedID _: UUID?, requestedID _: UUID?) -> Bool {
+        true
+    }
+}
+
 // MARK: - Constants
 enum BLEConstants {
     static let defaultTimeout: TimeInterval = 3.0
