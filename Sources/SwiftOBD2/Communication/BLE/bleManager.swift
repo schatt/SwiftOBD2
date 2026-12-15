@@ -55,9 +55,10 @@ public enum ConnectionState: Sendable {
 
 /// Whether an already-open BLE link can satisfy this connect (#1495).
 enum BLEConnectionReuse {
-    /// Stub: every open link is kept, including a request for a different adapter.
-    static func keepsOpenLink(connectedID _: UUID?, requestedID _: UUID?) -> Bool {
-        true
+    /// A request for a different adapter must drop the open link. No request, or the same adapter, keeps it.
+    static func keepsOpenLink(connectedID: UUID?, requestedID: UUID?) -> Bool {
+        guard let requestedID else { return true }
+        return connectedID == requestedID
     }
 }
 
@@ -91,6 +92,9 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
     private var peripheralScanner: BLEPeripheralScanner!
 
     private var cancellables = Set<AnyCancellable>()
+    /// Adapter we cancelled so its later disconnect cannot fail the connection that replaced it (#1495).
+    private let replacedPeripheralLock = NSLock()
+    private var replacedPeripheralID: UUID?
     
     deinit {
         // Clean up resources
@@ -235,6 +239,15 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
     }
 
     func didDisconnect(_: CBCentralManager, peripheral: CBPeripheral, error: Error?) {
+        let leftOnPurpose = replacedPeripheralLock.sync { () -> Bool in
+            guard replacedPeripheralID == peripheral.identifier else { return false }
+            replacedPeripheralID = nil
+            return true
+        }
+        if leftOnPurpose {
+            obdInfo("Left previous adapter: \(peripheral.name ?? "Unnamed")", category: .bluetooth)
+            return
+        }
         let peripheralName = peripheral.name ?? "Unnamed"
         if let error = error {
             obdWarning("Unexpected disconnection from \(peripheralName): \(error.localizedDescription)", category: .bluetooth)
@@ -262,8 +275,20 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
         try await waitForPoweredOn()
 
         if connectionState.isConnected {
-            obdInfo("Already connected to peripheral", category: .bluetooth)
-            return
+            if BLEConnectionReuse.keepsOpenLink(
+                connectedID: peripheralManager.connectedPeripheral?.identifier,
+                requestedID: peripheral?.identifier
+            ) {
+                obdInfo("Already connected to peripheral", category: .bluetooth)
+                return
+            }
+            obdInfo("Switching BLE adapter", category: .bluetooth)
+            if let previous = peripheralManager.connectedPeripheral {
+                replacedPeripheralLock.sync { replacedPeripheralID = previous.identifier }
+                disconnectPeripheral()
+            }
+            peripheralManager.setPeripheral(nil)
+            connectionState = .disconnected
         }
 
         let targetPeripheral: CBPeripheral
