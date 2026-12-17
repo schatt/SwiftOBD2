@@ -313,4 +313,21 @@ final class ELM327Test: XCTestCase {
         XCTAssertEqual(sut.extractSupportedPIDs(binaryData).contains("02"), false)
         XCTAssertEqual(sut.extractSupportedPIDs(binaryData, offset: 0x20).contains("2C"), true)
     }
+
+    func testMonitorAllKeepsFramesAndDropsTheAdapterTrailer() async throws {
+        let comm = MOCKComm()
+        comm.connectionState = .connectedToAdapter
+        comm.busMonitorLines = ["ATMA", "7E8 04 41 0C 00 00", "STOPPED", "BUFFER FULL", "SEARCHING...", "?"]
+        let lines = try await ELM327(comm: comm).monitorAll(seconds: 0.1)
+        XCTAssertEqual(lines, ["7E8 04 41 0C 00 00", "?"])
+        XCTAssertTrue(comm.history.contains("ATMA"))
+    }
+
+    func testMonitorAllAllowsAQuietBus() async throws {
+        let comm = MOCKComm()
+        comm.connectionState = .connectedToAdapter
+        comm.busMonitorLines = ["ATMA", "STOPPED"]
+        let lines = try await ELM327(comm: comm).monitorAll(seconds: 0.1)
+        XCTAssertEqual(lines, [])
+    }
 }
