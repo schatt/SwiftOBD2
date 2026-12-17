@@ -186,6 +186,26 @@ class WifiManager: CommProtocol {
         }
     }
 
+    func monitorAll(seconds: TimeInterval) async throws -> [String] {
+        guard let connection = currentConnection, connection.state == .ready else {
+            throw CommunicationError.notConnected
+        }
+        guard let data = "ATMA\r".data(using: .ascii), let stop = " ".data(using: .ascii) else {
+            throw CommunicationError.invalidData
+        }
+        let reader = self.reader
+        let sample = max(0.1, seconds)
+        return try await reader.request(timeout: sample + 2, interruptAfter: sample, interrupt: {
+            connection.send(content: stop, completion: .contentProcessed { _ in })
+        }) {
+            connection.send(content: data, completion: .contentProcessed { error in
+                if let error = error {
+                    reader.fail(CommunicationError.errorOccurred(error))
+                }
+            })
+        }
+    }
+
     func scanForPeripherals(includeAll _: Bool) async throws {}
 }
 
