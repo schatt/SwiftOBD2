@@ -67,6 +67,30 @@ final class TransportTests: XCTestCase {
         XCTAssertEqual(lines, ["OK"])
     }
 
+    func testInterruptReturnsTheLinesThenThePrompt() async throws {
+        let reader = ELMResponseReader()
+        let lines = try await reader.request(timeout: 2, interruptAfter: 0.05, interrupt: {
+            reader.receive(Data("STOPPED\r>".utf8))
+        }) {
+            reader.receive(Data("7E8 04 41 0C 00 00\r".utf8))
+        }
+        XCTAssertEqual(lines, ["7E8 04 41 0C 00 00", "STOPPED"])
+    }
+
+    func testInterruptDoesNotRunAfterThePrompt() async throws {
+        final class Flag: @unchecked Sendable { var value = false }
+        let flag = Flag()
+        let reader = ELMResponseReader()
+        let lines = try await reader.request(timeout: 1, interruptAfter: 0.15, interrupt: {
+            flag.value = true
+        }) {
+            reader.receive(Data("OK\r>".utf8))
+        }
+        try await Task.sleep(nanoseconds: 300_000_000)
+        XCTAssertEqual(lines, ["OK"])
+        XCTAssertFalse(flag.value)
+    }
+
     func testCancellation() async throws {
         let reader = ELMResponseReader()
         let task = Task { try await reader.request(timeout: 5) {} }
