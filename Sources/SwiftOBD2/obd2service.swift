@@ -500,6 +500,16 @@ public class OBDService: ObservableObject, OBDServiceDelegate {
         }
     }
 
+    /// Listens to every CAN frame for `seconds`, then stops the adapter.
+    /// An empty list is a quiet bus, not a failure.
+    public func monitorAll(seconds: TimeInterval) async throws -> [String] {
+        do {
+            return try await elm327.monitorAll(seconds: seconds)
+        } catch {
+            throw OBDServiceError.commandFailed(command: "ATMA", error: error)
+        }
+    }
+
     // MARK: - Response helpers
 
     /// The data bytes of an answer to `command`: what follows the service byte and the echoed
