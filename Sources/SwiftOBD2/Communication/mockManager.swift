@@ -25,6 +25,8 @@ class MOCKComm: CommProtocol {
     var vehicleProtocol: PROTOCOL = .protocol6
     /// Time the "vehicle" takes to answer a request.
     var responseDelay: TimeInterval = 0.02
+    /// Lines `monitorAll` returns, as a real adapter would print them before `STOPPED`.
+    var busMonitorLines: [String] = []
     /// Older ECUs only answer the first PID of a grouped request.
     var supportsGroupedRequests = true
     /// The byte ECUs use to fill unused positions of a CAN frame.
@@ -86,6 +88,16 @@ class MOCKComm: CommProtocol {
             let echoed = echo
             let lines = isAdapterCommand ? [adapterCommand(String(request.dropFirst(2)))] : vehicleRequest(request)
             return echoed ? [command] + lines : lines
+        }
+    }
+
+    func monitorAll(seconds _: TimeInterval) async throws -> [String] {
+        guard connectionState != .disconnected else {
+            throw CommunicationError.notConnected
+        }
+        return lock.sync {
+            history.append("ATMA")
+            return busMonitorLines
         }
     }
 
