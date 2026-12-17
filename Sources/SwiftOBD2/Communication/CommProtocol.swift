@@ -27,6 +27,8 @@ protocol CommProtocol: AnyObject {
     func connectAsync(timeout: TimeInterval, peripheral: CBPeripheral?) async throws
     /// Sends `command` (without the trailing carriage return) and waits for the adapter prompt.
     func sendCommand(_ command: String, timeout: TimeInterval) async throws -> [String]
+    /// `ATMA` for `seconds`, then one byte so the adapter leaves monitor mode and prints `>`.
+    func monitorAll(seconds: TimeInterval) async throws -> [String]
     func disconnectPeripheral()
     /// - Parameter includeAll: when true, keep every advertising peripheral (probe listing); when false, OBD filter.
     func scanForPeripherals(includeAll: Bool) async throws
@@ -108,7 +110,13 @@ final class ELMResponseReader: @unchecked Sendable {
     }
 
     /// Registers the request, runs `send`, and suspends until the prompt, the time-out or a failure.
-    func request(timeout: TimeInterval, send: @escaping () throws -> Void) async throws -> [String] {
+    /// `interrupt` runs once, only if the prompt has not arrived after `interruptAfter`.
+    func request(
+        timeout: TimeInterval,
+        interruptAfter: TimeInterval? = nil,
+        interrupt: (() -> Void)? = nil,
+        send: @escaping () throws -> Void
+    ) async throws -> [String] {
         try Task.checkCancellation()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[String], Error>) in
@@ -128,6 +136,11 @@ final class ELMResponseReader: @unchecked Sendable {
                 DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + timeout) { [weak self] in
                     self?.expire(generation: requestGeneration)
                 }
+                if let interruptAfter, let interrupt {
+                    DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + max(0, interruptAfter)) { [weak self] in
+                        self?.interrupt(generation: requestGeneration, send: interrupt)
+                    }
+                }
 
                 do {
                     try send()
@@ -137,6 +150,15 @@ final class ELMResponseReader: @unchecked Sendable {
             }
         } onCancel: {
             self.fail(CancellationError())
+        }
+    }
+
+    private func interrupt(generation expected: Int, send: () -> Void) {
+        lock.lock()
+        let stillPending = pending != nil && generation == expected
+        lock.unlock()
+        if stillPending {
+            send()
         }
     }
 
