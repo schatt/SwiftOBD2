@@ -376,6 +376,20 @@ class BLEManager: NSObject, CommProtocol, BLEPeripheralManagerDelegate {
         }
     }
 
+    /// `ATMA` for `seconds`, then a space so the adapter prints `STOPPED` and `>`.
+    func monitorAll(seconds: TimeInterval) async throws -> [String] {
+        guard connectionState.isConnected, let peripheral = peripheralManager.connectedPeripheral else {
+            throw CommunicationError.notConnected
+        }
+        let handler: BLECharacteristicHandler = characteristicHandler
+        let sample = max(0.1, seconds)
+        return try await messageProcessor.request(timeout: sample + 2, interruptAfter: sample, interrupt: {
+            try? handler.writeRaw(Data([0x20]), to: peripheral)
+        }) {
+            try handler.writeCommand("ATMA", to: peripheral)
+        }
+    }
+
     func scanForPeripherals(includeAll: Bool) async throws {
         peripheralScanner.acceptAllDiscoveries = includeAll
         defer { peripheralScanner.acceptAllDiscoveries = false }
