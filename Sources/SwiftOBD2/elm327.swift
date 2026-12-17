@@ -451,6 +451,27 @@ class ELM327 {
         }
     }
 
+    /// Frames printed by `ATMA`. A quiet bus is an empty list. Echo, `STOPPED`, and `BUFFER FULL` are dropped.
+    func monitorAll(seconds: TimeInterval) async throws -> [String] {
+        let sample = max(0.1, seconds)
+        return try await gate.withLock {
+            let lines = try await comm.monitorAll(seconds: sample)
+            return ELM327.busMonitorLines(lines)
+        }
+    }
+
+    static func busMonitorLines(_ lines: [String]) -> [String] {
+        lines.filter { line in
+            let token = line.uppercased().filter { !$0.isWhitespace }
+            switch token {
+            case "", "ATMA", "STOPPED", "BUFFERFULL":
+                return false
+            default:
+                return !token.hasPrefix("SEARCHING")
+            }
+        }
+    }
+
     /// Sends an OBD request and returns the positive answers of the ECUs.
     /// - Parameters:
     ///   - command: the request bytes in hexadecimal, e.g. `010C` or `22F190`.
