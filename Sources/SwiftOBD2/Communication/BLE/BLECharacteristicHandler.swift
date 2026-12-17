@@ -80,9 +80,15 @@ class BLECharacteristicHandler {
     }
 
     func writeCommand(_ command: String, to peripheral: CBPeripheral) throws {
-        guard let characteristic = lock.sync({ ecuWriteCharacteristic }),
-              let data = "\(command)\r".data(using: .ascii)
-        else {
+        guard let data = "\(command)\r".data(using: .ascii) else {
+            throw CommunicationError.invalidData
+        }
+        try writeRaw(data, to: peripheral)
+    }
+
+    /// Writes bytes with no carriage return. The monitor stop is a single space.
+    func writeRaw(_ data: Data, to peripheral: CBPeripheral) throws {
+        guard let characteristic = lock.sync({ ecuWriteCharacteristic }) else {
             throw BLEManagerError.missingPeripheralOrCharacteristic
         }
         guard peripheral.state == .connected else {
