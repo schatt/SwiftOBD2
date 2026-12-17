@@ -14,8 +14,13 @@ class BLEMessageProcessor {
     /// Runs `write`, then waits for the complete answer.
     /// - Throws: `CommunicationError.timeout` when the prompt does not arrive in time,
     ///   `CommunicationError.busy` when another command is still waiting for its answer.
-    func request(timeout: TimeInterval, write: @escaping () throws -> Void) async throws -> [String] {
-        try await reader.request(timeout: timeout, send: write)
+    func request(
+        timeout: TimeInterval,
+        interruptAfter: TimeInterval? = nil,
+        interrupt: (() -> Void)? = nil,
+        write: @escaping () throws -> Void
+    ) async throws -> [String] {
+        try await reader.request(timeout: timeout, interruptAfter: interruptAfter, interrupt: interrupt, send: write)
     }
 
     /// Fails the command in flight: the peripheral is gone.
