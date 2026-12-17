@@ -41,6 +41,11 @@ final class ScriptedComm: CommProtocol {
         return try handler(request)
     }
 
+    func monitorAll(seconds _: TimeInterval) async throws -> [String] {
+        lock.sync { commands.append("ATMA") }
+        return try handler("ATMA")
+    }
+
     func disconnectPeripheral() {
         connectionState = .disconnected
     }
